@@ -2,6 +2,8 @@
 
 A Flask backend and an HTML/JavaScript frontend. The page (`static/index.html`) loads, then its script (`static/app.js`) asks the backend's `/api/sample` route for up to 3 rows × 3 columns of the `daily_fatigue` table in the team's Railway Postgres and draws them as a table. The backend (`app.py`) queries the database on each request; it does not read local CSV files.
 
+`GET /api/nudges` runs the team's fatigue model on every logged person-day and returns each day's predicted fatigue and whether the app would nudge that user to recharge (predicted 7+). The model is two plain-Python files in `model/`: `fatigue_v1.py` (the fitted coefficients) and `nudge_rule.py` (the decision). They are copied from the model repo, which holds the fitting code; see `model/INTEGRATION.md`. On the page, a user enters a day's interactions and clicks **Should I recharge?**; `POST /api/predict` runs the same model on that day and the page shows the predicted fatigue and the decision. This route does not use the database.
+
 ## Run locally
 
 1. Create and activate a Python virtual environment.
