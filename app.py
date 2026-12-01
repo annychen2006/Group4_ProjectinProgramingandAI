@@ -1,14 +1,27 @@
-"""Small database-backed Social Battery deployment skeleton."""
+"""Social Battery: a Flask backend that serves one page and one JSON route.
+
+GET /            -> static/index.html (the page)
+GET /api/sample  -> up to 3 rows x 3 columns from the daily_fatigue table
+
+The database address comes from DATABASE_URL (in .env locally, in
+Railway's Variables when deployed); it is never written in the code.
+"""
 
 import os
 
 import psycopg
 from dotenv import load_dotenv
-from flask import Flask, render_template, request
-from psycopg.rows import dict_row
+from flask import Flask, jsonify
 
 load_dotenv()
 app = Flask(__name__)
+
+SAMPLE_SQL = """
+    SELECT user_id, log_date, fatigue_score
+    FROM daily_fatigue
+    ORDER BY log_date, user_id
+    LIMIT 3
+"""
 
 
 def database_url():
@@ -20,47 +33,17 @@ def database_url():
 
 @app.get("/")
 def index():
-    with psycopg.connect(database_url(), row_factory=dict_row) as connection:
+    return app.send_static_file("index.html")
+
+
+@app.get("/api/sample")
+def sample():
+    with psycopg.connect(database_url()) as connection:
         with connection.cursor() as cursor:
-            cursor.execute("SELECT id, name FROM users ORDER BY name, id")
-            people = cursor.fetchall()
-
-            selected_id = request.args.get("user_id", type=int)
-            if selected_id is None and people:
-                selected_id = people[0]["id"]
-
-            selected_person = next(
-                (person for person in people if person["id"] == selected_id), None
-            )
-            summary = None
-            if selected_person:
-                cursor.execute(
-                    """
-                    SELECT COUNT(*) AS interaction_count,
-                           COALESCE(SUM(duration_min), 0) AS total_duration_min
-                    FROM interactions
-                    WHERE user_id = %s
-                    """,
-                    (selected_id,),
-                )
-                interaction_totals = cursor.fetchone()
-                cursor.execute(
-                    """
-                    SELECT COUNT(*) AS fatigue_days,
-                           ROUND(AVG(fatigue_score)::numeric, 1) AS average_fatigue
-                    FROM daily_fatigue
-                    WHERE user_id = %s
-                    """,
-                    (selected_id,),
-                )
-                summary = {**interaction_totals, **cursor.fetchone()}
-
-    return render_template(
-        "index.html",
-        people=people,
-        selected_person=selected_person,
-        summary=summary,
-    )
+            cursor.execute(SAMPLE_SQL)
+            columns = [column.name for column in cursor.description]
+            rows = [[str(value) for value in row] for row in cursor.fetchall()]
+    return jsonify(columns=columns, rows=rows)
 
 
 if __name__ == "__main__":

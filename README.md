@@ -1,6 +1,6 @@
 # Social Battery deployment skeleton
 
-A small Flask page that reads the team's existing Railway Postgres data. Choose a person to see the number of interactions, total interaction minutes, and average recorded fatigue. The page queries the database on each request; it does not read local CSV files.
+A Flask backend and an HTML/JavaScript frontend. The page (`static/index.html`) loads, then its script (`static/app.js`) asks the backend's `/api/sample` route for up to 3 rows × 3 columns of the `daily_fatigue` table in the team's Railway Postgres and draws them as a table. The backend (`app.py`) queries the database on each request; it does not read local CSV files.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ A small Flask page that reads the team's existing Railway Postgres data. Choose 
 
 The team's sample logs are in `data/interactions.csv` and `data/daily_fatigue.csv`. With `DATABASE_URL` set, run `python seed.py` to load them. It creates the tables from `schema.sql` if needed and only adds rows the database doesn't already have, so it is safe to run again. Interaction types are stored in title case, so "group work" and "Group Work" become one type.
 
-Do not commit `.env` or paste the database URL into source code. The app expects the schema's `users`, `interactions`, and `daily_fatigue` tables. The selected person is passed as `user_id` in the page URL; SQL parameters keep it separate from query text.
+Do not commit `.env` or paste the database URL into source code. The app only reads the schema's `daily_fatigue` table.
 
 ## Deploy on Railway
 
