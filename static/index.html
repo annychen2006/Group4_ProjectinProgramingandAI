@@ -9,6 +9,7 @@
     table { border-collapse: collapse; }
     th, td { border: 1px solid #ccc; padding: .4rem .8rem; text-align: left; }
     th { background: #f2f2f2; }
+    input[type=number] { width: 6rem; }
   </style>
 </head>
 <body>
@@ -16,10 +17,17 @@
   <table id="sample"></table>
   <p id="status">Loading…</p>
 
-  <h2>Should the app tell this user to recharge?</h2>
-  <p>The fatigue model predicts each logged day's fatigue (1 = fully charged, 10 = drained) from that day's interactions. At 7 or more, the app nudges the user to recharge.</p>
-  <p id="nudge-status">Loading…</p>
-  <table id="nudges"></table>
+  <h2>Should I recharge today?</h2>
+  <p>Enter your day's interactions. The fatigue model predicts your fatigue (1 = fully charged, 10 = drained); at 7 or more, the app tells you to recharge.</p>
+  <form id="day-form">
+    <table id="day-rows">
+      <tr><th>Interaction</th><th>Minutes</th></tr>
+    </table>
+    <p><button type="button" id="add-row">Add another interaction</button></p>
+    <p><label><input type="checkbox" id="weekend"> It's a weekend day</label></p>
+    <p><button type="submit">Should I recharge?</button></p>
+  </form>
+  <p id="result" aria-live="polite"></p>
 
   <script src="/static/app.js"></script>
 </body>
