@@ -1,10 +1,14 @@
 """Social Battery: a Flask backend that serves one page and three JSON routes.
 
-GET  /             -> static/index.html (the page)
+GET  /             -> the built React page (frontend/dist/index.html)
 GET  /api/sample   -> up to 3 rows x 3 columns from the daily_fatigue table
 GET  /api/nudges   -> the fatigue model's prediction and nudge decision for
                       every logged person-day (model/INTEGRATION.md)
 POST /api/predict  -> the same for one day the user enters on the page
+
+The page is a React app in frontend/. `npm run build` there writes
+frontend/dist, which this app serves; in development the Vite dev server
+serves the page instead and proxies /api here.
 
 The database address comes from DATABASE_URL (in .env locally, in
 Railway's Variables when deployed); it is never written in the code.
@@ -21,7 +25,7 @@ from model.fatigue_v1 import MINUTES_PER_DAY, day_features, predict_fatigue
 from model.nudge_rule import TIRED_AT, decide
 
 load_dotenv()
-app = Flask(__name__)
+app = Flask(__name__, static_folder="frontend/dist", static_url_path="")
 
 SAMPLE_SQL = """
     SELECT user_id, log_date, fatigue_score
