@@ -1,4 +1,5 @@
-// The page: the daily_fatigue sample, and the model run on the user's click.
+// The page: the Social Battery header, the model run on the user's click, and
+// the daily_fatigue sample beside it.
 
 import { useEffect, useRef, useState } from "react";
 
@@ -29,7 +30,7 @@ function Sample() {
 
   return (
     <>
-      <h1>daily_fatigue sample</h1>
+      <h2>daily_fatigue sample</h2>
       <table id="sample">
         <tbody>
           {data.columns.length > 0 && (
@@ -134,8 +135,18 @@ function DayForm() {
 export default function App() {
   return (
     <>
-      <Sample />
-      <DayForm />
+      <header>
+        <h1>Social Battery</h1>
+        <p className="tagline">Know when to recharge</p>
+      </header>
+      <div className="columns">
+        <section>
+          <DayForm />
+        </section>
+        <section className="sample-column">
+          <Sample />
+        </section>
+      </div>
     </>
   );
 }
