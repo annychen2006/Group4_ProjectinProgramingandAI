@@ -31,17 +31,19 @@ function Sample() {
   return (
     <>
       <h2>daily_fatigue sample</h2>
-      <table id="sample">
-        <tbody>
-          {data.columns.length > 0 && (
-            <tr>{data.columns.map((column) => <th key={column}>{column}</th>)}</tr>
-          )}
-          {data.rows.map((row, r) => (
-            <tr key={r}>{row.map((value, c) => <td key={c}>{value}</td>)}</tr>
-          ))}
-        </tbody>
-      </table>
-      <p id="status">{status}</p>
+      <section className="panel">
+        <table id="sample">
+          <tbody>
+            {data.columns.length > 0 && (
+              <tr>{data.columns.map((column) => <th key={column}>{column}</th>)}</tr>
+            )}
+            {data.rows.map((row, r) => (
+              <tr key={r}>{row.map((value, c) => <td key={c}>{value}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+        <p id="status">{status}</p>
+      </section>
     </>
   );
 }
@@ -65,6 +67,10 @@ function DayForm() {
 
   function addRow() {
     setRows([...rows, { id: nextId.current++, type: TYPES[0], minutes: "" }]);
+  }
+
+  function removeRow(id) {
+    setRows(rows.filter((row) => row.id !== id));
   }
 
   function changeRow(id, field, value) {
@@ -97,11 +103,11 @@ function DayForm() {
   return (
     <>
       <h2>Should I recharge today?</h2>
-      <p>Enter your day's interactions. The fatigue model predicts your fatigue (1 = fully charged, 10 = drained); at 7 or more, the app tells you to recharge.</p>
+      <p className="lede">Enter your day's interactions. The fatigue model predicts your fatigue (1 = fully charged, 10 = drained); at 7 or more, the app tells you to recharge.</p>
       <form id="day-form" onSubmit={submit}>
         <table id="day-rows">
           <tbody>
-            <tr><th>Interaction</th><th>Minutes</th></tr>
+            <tr><th>Interaction</th><th>Minutes</th><th></th></tr>
             {rows.map((row) => (
               <tr key={row.id}>
                 <td>
@@ -114,18 +120,22 @@ function DayForm() {
                          value={row.minutes}
                          onChange={(e) => changeRow(row.id, "minutes", e.target.value)} />
                 </td>
+                <td>
+                  <button type="button" className="remove-row" aria-label="Delete this interaction"
+                          onClick={() => removeRow(row.id)}>Delete</button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p><button type="button" id="add-row" onClick={addRow}>Add another interaction</button></p>
-        <p>
+        <p className="actions"><button type="button" id="add-row" onClick={addRow}>Add another interaction</button></p>
+        <p className="weekend">
           <label>
             <input type="checkbox" id="weekend" checked={weekend}
                    onChange={(e) => setWeekend(e.target.checked)} /> It's a weekend day
           </label>
         </p>
-        <p><button type="submit">Should I recharge?</button></p>
+        <p className="submit"><button type="submit">Should I recharge?</button></p>
       </form>
       <p id="result" aria-live="polite">{result}</p>
     </>
@@ -134,7 +144,7 @@ function DayForm() {
 
 export default function App() {
   return (
-    <>
+    <main>
       <header>
         <h1>Social Battery</h1>
         <p className="tagline">Know when to recharge</p>
@@ -147,6 +157,6 @@ export default function App() {
           <Sample />
         </section>
       </div>
-    </>
+    </main>
   );
 }

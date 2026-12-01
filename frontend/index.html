@@ -4,19 +4,183 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Social Battery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font: 16px/1.5 system-ui, sans-serif; margin: 3rem auto; max-width: 1000px; padding: 0 1.25rem; }
-    table { border-collapse: collapse; }
-    th, td { border: 1px solid #ccc; padding: .4rem .8rem; text-align: left; }
-    th { background: #f2f2f2; }
-    input[type=number] { width: 6rem; }
-    h1 { font-size: 2.5rem; font-weight: bold; line-height: 1.2; margin: 0; }
-    .tagline { margin: .25rem 0 2rem; }
+    :root {
+      --paper: #fbf6f4;
+      --card: #fffdfc;
+      --ink: #3f2a34;
+      --muted: #8c7380;
+      --line: #f0e0e4;
+      --rose: #c46b84;
+      --rose-deep: #9d4d66;
+      --blush: #f8e7ec;
+      --field: #fff8f9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Nunito, "Avenir Next", sans-serif;
+      font-size: 16.5px;
+      line-height: 1.55;
+      background:
+        radial-gradient(880px 460px at 8% -8%, #f8e7ec 0%, transparent 62%),
+        radial-gradient(720px 420px at 108% 8%, #f3e4ea 0%, transparent 58%),
+        var(--paper);
+    }
+
+    main {
+      width: min(1000px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 3.25rem 0 4.5rem;
+    }
+
+    h1, h2 {
+      margin: 0;
+      font-family: Fraunces, Didot, Georgia, serif;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+
+    h1 { font-size: 2.5rem; }
+
+    h2 { font-size: 1.55rem; }
+
+    .tagline { margin: 0.35rem 0 2rem; color: var(--muted); }
+
     .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; }
     .columns > * { min-width: 0; }
     .sample-column { overflow-x: auto; }
+
     @media (max-width: 799px) {
       .columns { grid-template-columns: 1fr; }
+    }
+
+    .lede {
+      margin: 0.7rem 0 1.1rem;
+      color: var(--muted);
+    }
+
+    .panel, form {
+      background: var(--card);
+      border: 1px solid #f3e4e8;
+      border-radius: 22px;
+      box-shadow: 0 16px 40px rgba(90, 50, 64, 0.07);
+    }
+
+    .panel { padding: 0.4rem 1.15rem 0.85rem; }
+
+    form { padding: 0.35rem 1.15rem 1.15rem; }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    th, td {
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      padding: 0.72rem 0.2rem;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    tbody tr:last-child td,
+    #day-rows tr:last-child td { border-bottom: 0; }
+
+    #status {
+      margin: 0.7rem 0 0.2rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    #status:empty { display: none; }
+
+    select, input[type="number"] {
+      width: 100%;
+      border: 1px solid #ebd5dc;
+      border-radius: 12px;
+      background: var(--field);
+      color: var(--ink);
+      font: inherit;
+      padding: 0.5rem 0.7rem;
+    }
+
+    input[type="number"] { max-width: 8.5rem; }
+
+    select:focus, input:focus {
+      outline: 2px solid #f0c9d4;
+      outline-offset: 1px;
+    }
+
+    .actions, .weekend, .submit { margin: 0.9rem 0 0; }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 0.68rem 1.15rem;
+      background: var(--rose);
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--rose-deep); }
+
+    #add-row {
+      background: var(--blush);
+      color: var(--rose-deep);
+    }
+
+    #add-row:hover { background: #f3d5de; }
+
+    #day-rows td:nth-child(2) { width: 8.5rem; }
+    #day-rows td:last-child { width: 1%; white-space: nowrap; text-align: right; }
+
+    .remove-row,
+    .remove-row:hover {
+      background: transparent;
+      color: var(--rose-deep);
+      border: 1px solid #ebd5dc;
+      padding: 0.42rem 0.8rem;
+      font-size: 0.88rem;
+    }
+
+    .remove-row:hover { background: var(--blush); }
+
+    .weekend {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      color: var(--ink);
+    }
+
+    input[type="checkbox"] {
+      width: 1.05rem;
+      height: 1.05rem;
+      accent-color: var(--rose);
+    }
+
+    #result:not(:empty) {
+      margin: 1rem 0 0;
+      padding: 1rem 1.15rem;
+      border-radius: 18px;
+      background: var(--blush);
+      color: var(--rose-deep);
+      font-weight: 700;
     }
   </style>
 </head>
