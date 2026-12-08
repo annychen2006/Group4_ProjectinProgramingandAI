@@ -3,8 +3,9 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const TYPES = ["Friend", "Family", "Lecture", "Study", "Group Work", "Teacher",
-               "Work Meeting", "Class Discussion"];
+const TYPES = ["Friend", "Family", "Party / group hangout", "Date", "Lecture",
+               "Class discussion", "Group Work", "Study group", "Teacher / office hours",
+               "Work meeting", "Work shift", "Networking / interview"];
 
 function Sample() {
   const [data, setData] = useState({ columns: [], rows: [] });
@@ -52,10 +53,7 @@ function resultText(data) {
   const advice = data.decision === "nudge"
     ? "Your battery is low: block some recharge time today."
     : "You're fine: no nudge today.";
-  const range = data.predicted_fatigue > 10 || data.predicted_fatigue < 1
-    ? " (outside 1–10: the model was fit on only 8 days, so days unlike those can land off the scale)"
-    : "";
-  return `Predicted fatigue: ${data.predicted_fatigue.toFixed(1)}${range}. ` +
+  return `Experimental forest estimate: ${data.predicted_fatigue.toFixed(1)} / 10. ` +
     `Nudge at ${data.tired_at} or more. ${advice}`;
 }
 
@@ -63,6 +61,13 @@ function DayForm() {
   const nextId = useRef(1);
   const [rows, setRows] = useState([{ id: 0, type: TYPES[0], minutes: "" }]);
   const [weekend, setWeekend] = useState(false);
+  const [sleepHours, setSleepHours] = useState("");
+  const [caffeineMg, setCaffeineMg] = useState("");
+  const [stress, setStress] = useState("");
+  const [exercise, setExercise] = useState(false);
+  const [downtime, setDowntime] = useState(false);
+  const [highScreenTime, setHighScreenTime] = useState(false);
+  const [longCommute, setLongCommute] = useState(false);
   const [result, setResult] = useState("");
 
   function addRow() {
@@ -86,11 +91,20 @@ function DayForm() {
       setResult("Enter the minutes for at least one interaction.");
       return;
     }
+    if (sleepHours === "" || caffeineMg === "" || stress === "") {
+      setResult("Enter sleep, caffeine, and stress before predicting.");
+      return;
+    }
     setResult("Asking the model…");
     fetch("/api/predict", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ weekend, interactions }),
+      body: JSON.stringify({
+        weekend, interactions, sleep_hours: Number(sleepHours),
+        caffeine_mg: Number(caffeineMg), stress_1to5: Number(stress),
+        exercise, downtime, high_screen_time: highScreenTime,
+        long_commute: longCommute,
+      }),
     })
       .then((response) => response.json().then((data) => {
         if (!response.ok) throw new Error(data.error || `server answered ${response.status}`);
@@ -103,7 +117,7 @@ function DayForm() {
   return (
     <>
       <h2>Should I recharge today?</h2>
-      <p className="lede">Enter your day's interactions. The fatigue model predicts your fatigue (1 = fully charged, 10 = drained); at 7 or more, the app tells you to recharge.</p>
+      <p className="lede">Enter your day's interactions and context. The forest estimates fatigue from 1 (charged) to 10 (drained). This model was trained on simulated data and is experimental.</p>
       <form id="day-form" onSubmit={submit}>
         <table id="day-rows">
           <tbody>
@@ -135,6 +149,39 @@ function DayForm() {
                    onChange={(e) => setWeekend(e.target.checked)} /> It's a weekend day
           </label>
         </p>
+        <fieldset className="day-context">
+          <legend>About your day</legend>
+          <div className="context-grid">
+            <label>
+              Sleep last night (hours)
+              <input type="number" min="0" max="24" step="0.1" required
+                     value={sleepHours} onChange={(e) => setSleepHours(e.target.value)} />
+            </label>
+            <label>
+              Caffeine today (mg)
+              <input type="number" min="0" max="2000" step="1" required
+                     value={caffeineMg} onChange={(e) => setCaffeineMg(e.target.value)} />
+            </label>
+            <label>
+              Stress (1 = low, 5 = high)
+              <select required value={stress} onChange={(e) => setStress(e.target.value)}>
+                <option value="">Choose a level</option>
+                {[1, 2, 3, 4, 5].map((level) =>
+                  <option key={level} value={level}>{level}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="context-flags">
+            <label><input type="checkbox" checked={exercise}
+                          onChange={(e) => setExercise(e.target.checked)} /> 20+ minutes of deliberate exercise</label>
+            <label><input type="checkbox" checked={downtime}
+                          onChange={(e) => setDowntime(e.target.checked)} /> Had real alone or recharge time</label>
+            <label><input type="checkbox" checked={highScreenTime}
+                          onChange={(e) => setHighScreenTime(e.target.checked)} /> More than 4 hours of screen time</label>
+            <label><input type="checkbox" checked={longCommute}
+                          onChange={(e) => setLongCommute(e.target.checked)} /> Commute over 30 minutes</label>
+          </div>
+        </fieldset>
         <p className="submit"><button type="submit">Should I recharge?</button></p>
       </form>
       <p id="result" aria-live="polite">{result}</p>
