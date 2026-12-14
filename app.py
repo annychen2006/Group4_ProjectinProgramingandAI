@@ -3,7 +3,11 @@
 GET  /             -> the built React page (frontend/dist/index.html)
 GET  /api/sample   -> up to 3 rows x 3 columns from the daily_fatigue table
 GET  /api/nudges   -> v1 predictions for logged person-days (model/INTEGRATION.md)
-POST /api/predict  -> experimental v1-plus-forest prediction for form inputs
+POST /api/predict  -> experimental v2 prediction for form inputs (a regression
+                      plus a forest; more interaction time never lowers it),
+                      shifted for the user's personality (introvert, ambivert
+                      or extrovert) when the request gives one, and also given
+                      as a battery level from 0% (drained) to 100% (charged)
 
 The page is a React app in frontend/. `npm run build` there writes
 frontend/dist, which this app serves; in development the Vite dev server
@@ -22,10 +26,11 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 
 from model.fatigue_v1 import MINUTES_PER_DAY, day_features, predict_fatigue
-from model.fatigue_v2_forest import CATEGORIES as V2_CATEGORIES
-from model.fatigue_v2_forest import day_features as v2_day_features
-from model.fatigue_v2_forest import predict_fatigue as predict_fatigue_v2
+from model.fatigue_v2_monotone import CATEGORIES as V2_CATEGORIES
+from model.fatigue_v2_monotone import day_features as v2_day_features
+from model.fatigue_v2_monotone import raw_fatigue as raw_fatigue_v2
 from model.nudge_rule import TIRED_AT, decide
+from model.personality import HIGHEST, LOWEST, TRAITS, adjust, adjustment
 
 load_dotenv()
 app = Flask(__name__, static_folder="frontend/dist", static_url_path="")
@@ -45,11 +50,23 @@ INTERACTIONS_SQL = """
 """
 
 
+class DatabaseNotConfigured(RuntimeError):
+    pass
+
+
 def database_url():
     url = os.getenv("DATABASE_URL")
     if not url:
-        raise RuntimeError("DATABASE_URL is not set")
+        raise DatabaseNotConfigured("DATABASE_URL is not set")
     return url
+
+
+@app.errorhandler(DatabaseNotConfigured)
+@app.errorhandler(psycopg.OperationalError)
+def database_unavailable(error):
+    """A readable answer instead of a bare 500 when the database can't be reached."""
+    app.logger.error("database unavailable: %s", type(error).__name__)
+    return jsonify(error="The database is not available right now."), 503
 
 
 @app.get("/")
@@ -93,17 +110,24 @@ def nudges():
     )
 
 
+def battery_percent(fatigue):
+    """Fatigue (1 = fully charged, 10 = drained) as a battery level: 1 -> 100%, 10 -> 0%."""
+    level = (HIGHEST - fatigue) / (HIGHEST - LOWEST) * 100
+    return round(min(100, max(0, level)))
+
+
 @app.post("/api/predict")
 def predict():
-    """Predict a user-entered day with the v1 regression plus v2 forest."""
+    """Predict a user-entered day with v2: a regression plus a lifestyle forest."""
     body = request.get_json(silent=True)
     if not isinstance(body, dict):
         return jsonify(error="Send a JSON object with the day's inputs."), 400
     if type(body.get("weekend")) is not bool:
         return jsonify(error="Weekend must be true or false."), 400
     raw = body.get("interactions")
-    if not isinstance(raw, list) or not raw:
-        return jsonify(error="Add at least one interaction."), 400
+    # An empty list is a real day: the person saw nobody.
+    if not isinstance(raw, list):
+        return jsonify(error="Interactions must be a list; it may be empty."), 400
     interactions = []
     for item in raw:
         kind = item.get("type") if isinstance(item, dict) else None
@@ -132,17 +156,38 @@ def predict():
     for flag in flags:
         if type(body.get(flag)) is not bool:
             return jsonify(error=f"{flag} must be true or false."), 400
+    # Optional: who the user is. Without it the prediction is the model's alone.
+    personality = body.get("personality")
+    if personality is not None:
+        if not isinstance(personality, str) or personality.strip().lower() not in TRAITS:
+            return jsonify(error="Personality must be introvert, ambivert or extrovert."), 400
+        personality = personality.strip().lower()
+
     context = {"sleep_hours": float(sleep), "caffeine_mg": caffeine,
                "stress_1to5": stress,
                **{flag: int(body[flag]) for flag in flags}}
     features = v2_day_features(interactions, weekend=body["weekend"], context=context)
-    predicted = predict_fatigue_v2(features)
+    raw = raw_fatigue_v2(features)
+    base = min(HIGHEST, max(LOWEST, raw))
+    social_hours = sum(
+        minutes for kind, minutes in interactions
+        if V2_CATEGORIES[" ".join(kind.split()).casefold()] == "social"
+    ) / 60
+    # The shift goes on before the estimate is held to 1-10. Added after, an extrovert's
+    # discount would keep growing on a day already at 10, and more social time would lower it.
+    predicted = adjust(raw, personality, social_hours) if personality else base
     return jsonify(
-        model_version="v2-forest",
+        model_version="v2-monotone",
         experimental=True,
         tired_at=TIRED_AT,
         interaction_count=len(interactions),
+        personality=personality,
+        social_hours=round(social_hours, 2),
+        base_prediction=round(base, 2),
+        personality_adjustment=round(adjustment(personality, social_hours), 2) if personality else 0.0,
         predicted_fatigue=round(predicted, 2),
+        battery_percent=battery_percent(predicted),
+        recharge_at_percent=battery_percent(TIRED_AT),
         decision=decide(predicted),
     )
 
