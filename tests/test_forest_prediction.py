@@ -57,6 +57,22 @@ class ForestPredictionTest(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("Unknown interaction type", response.get_json()["error"])
 
+    def test_zero_interactions_is_accepted(self):
+        body = {**EXAMPLE, "interactions": []}
+        response = self.client.post("/api/predict", json=body)
+        self.assertEqual(response.status_code, 200)
+        result = response.get_json()
+        self.assertEqual(result["interaction_count"], 0)
+        self.assertGreaterEqual(result["predicted_fatigue"], 1.0)
+        self.assertLessEqual(result["predicted_fatigue"], 10.0)
+        self.assertIn(result["decision"], ("nudge", "stay quiet"))
+
+    def test_non_list_interactions_is_rejected(self):
+        body = {**EXAMPLE, "interactions": None}
+        response = self.client.post("/api/predict", json=body)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Interactions must be a list", response.get_json()["error"])
+
     def test_built_react_page_is_served(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)

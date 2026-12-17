@@ -98,12 +98,8 @@ function DayForm() {
   function submit(event) {
     event.preventDefault();
     const interactions = rows
-      .filter((row) => row.minutes.trim())
+      .filter((row) => row.minutes.trim() && Number(row.minutes) !== 0)
       .map((row) => ({ type: row.type, minutes: Number(row.minutes) }));
-    if (!interactions.length) {
-      setResult("Enter the minutes for at least one interaction.");
-      return;
-    }
     if (sleepHours === "" || caffeineMg === "" || stress === "") {
       setResult("Enter sleep, caffeine, and stress before predicting.");
       return;
@@ -133,7 +129,7 @@ function DayForm() {
       <p className="lede">Enter your day's interactions and context. The forest estimates fatigue from 1 (charged) to 10 (drained). This model was trained on simulated data and is experimental.</p>
       <form id="day-form" onSubmit={submit}>
         <p className="interaction-note">
-          Note: Texting and video calls should be organized under Social, Work, or Academic depending on what the interaction is.
+          Note: Texting and video calls should be organized under Social, Work, or Academic depending on what the interaction is. Leave minutes blank, enter 0, or delete all rows if you had no interactions.
         </p>
         <table id="day-rows">
           <tbody>
@@ -152,7 +148,7 @@ function DayForm() {
                   </select>
                 </td>
                 <td>
-                  <input type="number" min="1" max="1440" step="1" placeholder="e.g. 60"
+                  <input type="number" min="0" max="1440" step="1" placeholder="e.g. 60"
                          value={row.minutes}
                          onChange={(e) => changeRow(row.id, "minutes", e.target.value)} />
                 </td>

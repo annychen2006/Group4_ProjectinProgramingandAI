@@ -102,8 +102,8 @@ def predict():
     if type(body.get("weekend")) is not bool:
         return jsonify(error="Weekend must be true or false."), 400
     raw = body.get("interactions")
-    if not isinstance(raw, list) or not raw:
-        return jsonify(error="Add at least one interaction."), 400
+    if not isinstance(raw, list):
+        return jsonify(error="Interactions must be a list."), 400
     interactions = []
     for item in raw:
         kind = item.get("type") if isinstance(item, dict) else None
