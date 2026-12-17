@@ -20,9 +20,22 @@ function savedPersonality() {
   }
 }
 
-const TYPES = ["Friend", "Family", "Party / group hangout", "Date", "Lecture",
-               "Class discussion", "Group Work", "Study group", "Teacher / office hours",
-               "Work meeting", "Work shift", "Networking / interview"];
+const INTERACTION_GROUPS = [
+  {
+    label: "Social",
+    types: ["Friend", "Family", "Party / group hangout", "Date"],
+  },
+  {
+    label: "Work",
+    types: ["Work meeting", "Work shift", "Networking / interview"],
+  },
+  {
+    label: "Academic",
+    types: ["Lecture", "Class discussion", "Group Work", "Study group", "Teacher / office hours"],
+  },
+];
+
+const DEFAULT_TYPE = INTERACTION_GROUPS[0].types[0];
 
 const FLAGS = [
   ["exercise", "Exercised 20+ min"],
@@ -200,7 +213,7 @@ function Sample() {
 export default function App() {
   const nextId = useRef(1);
   const screen = useRef(null);
-  const [rows, setRows] = useState([{ id: 0, type: TYPES[0], minutes: "" }]);
+  const [rows, setRows] = useState([{ id: 0, type: DEFAULT_TYPE, minutes: "" }]);
   const [weekend, setWeekend] = useState(false);
   const [personality, setPersonality] = useState(savedPersonality);
   const [sleepHours, setSleepHours] = useState("");
@@ -212,7 +225,7 @@ export default function App() {
   const [problem, setProblem] = useState("");     // what stops the form, shown above the button
 
   function addRow() {
-    setRows([...rows, { id: nextId.current++, type: TYPES[0], minutes: "" }]);
+    setRows([...rows, { id: nextId.current++, type: DEFAULT_TYPE, minutes: "" }]);
   }
 
   function removeRow(id) {
@@ -284,12 +297,22 @@ export default function App() {
                 <p className="card-note">
                   Add each interaction you had today and how long it lasted. Saw nobody? Leave it empty.
                 </p>
+                <p className="card-note interaction-note">
+                  Texting and video calls count too: file them under Social, Work, or Academic,
+                  whichever the conversation was.
+                </p>
                 <ul id="day-rows">
                   {rows.map((row) => (
                     <li key={row.id}>
                       <select aria-label="Interaction type" value={row.type}
                               onChange={(e) => changeRow(row.id, "type", e.target.value)}>
-                        {TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                        {INTERACTION_GROUPS.map((group) => (
+                          <optgroup key={group.label} label={group.label}>
+                            {group.types.map((type) => (
+                              <option key={type} value={type}>{type}</option>
+                            ))}
+                          </optgroup>
+                        ))}
                       </select>
                       <input type="number" inputMode="numeric" min="1" max="1440" step="1" placeholder="min"
                              aria-label="Minutes" value={row.minutes}
