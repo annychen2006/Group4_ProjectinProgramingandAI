@@ -3,9 +3,22 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const TYPES = ["Friend", "Family", "Party / group hangout", "Date", "Lecture",
-               "Class discussion", "Group Work", "Study group", "Teacher / office hours",
-               "Work meeting", "Work shift", "Networking / interview"];
+const INTERACTION_GROUPS = [
+  {
+    label: "Social",
+    types: ["Friend", "Family", "Party / group hangout", "Date"],
+  },
+  {
+    label: "Work",
+    types: ["Work meeting", "Work shift", "Networking / interview"],
+  },
+  {
+    label: "Academic",
+    types: ["Lecture", "Class discussion", "Group Work", "Study group", "Teacher / office hours"],
+  },
+];
+
+const DEFAULT_TYPE = INTERACTION_GROUPS[0].types[0];
 
 function Sample() {
   const [data, setData] = useState({ columns: [], rows: [] });
@@ -59,7 +72,7 @@ function resultText(data) {
 
 function DayForm() {
   const nextId = useRef(1);
-  const [rows, setRows] = useState([{ id: 0, type: TYPES[0], minutes: "" }]);
+  const [rows, setRows] = useState([{ id: 0, type: DEFAULT_TYPE, minutes: "" }]);
   const [weekend, setWeekend] = useState(false);
   const [sleepHours, setSleepHours] = useState("");
   const [caffeineMg, setCaffeineMg] = useState("");
@@ -71,7 +84,7 @@ function DayForm() {
   const [result, setResult] = useState("");
 
   function addRow() {
-    setRows([...rows, { id: nextId.current++, type: TYPES[0], minutes: "" }]);
+    setRows([...rows, { id: nextId.current++, type: DEFAULT_TYPE, minutes: "" }]);
   }
 
   function removeRow(id) {
@@ -119,6 +132,9 @@ function DayForm() {
       <h2>Should I recharge today?</h2>
       <p className="lede">Enter your day's interactions and context. The forest estimates fatigue from 1 (charged) to 10 (drained). This model was trained on simulated data and is experimental.</p>
       <form id="day-form" onSubmit={submit}>
+        <p className="interaction-note">
+          Note: Texting and video calls should be organized under Social, Work, or Academic depending on what the interaction is.
+        </p>
         <table id="day-rows">
           <tbody>
             <tr><th>Interaction</th><th>Minutes</th><th></th></tr>
@@ -126,7 +142,13 @@ function DayForm() {
               <tr key={row.id}>
                 <td>
                   <select value={row.type} onChange={(e) => changeRow(row.id, "type", e.target.value)}>
-                    {TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                    {INTERACTION_GROUPS.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.types.map((type) => (
+                          <option key={type} value={type}>{type}</option>
+                        ))}
+                      </optgroup>
+                    ))}
                   </select>
                 </td>
                 <td>
