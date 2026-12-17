@@ -61,9 +61,21 @@ class PredictionTest(unittest.TestCase):
         # The same day with its interactions is more tiring than without them.
         self.assertLess(result["predicted_fatigue"], 8.88)
 
-    def test_interactions_must_be_a_list(self):
-        response = self.client.post("/api/predict", json={**EXAMPLE, "interactions": None})
+    def test_zero_interactions_is_accepted(self):
+        body = {**EXAMPLE, "interactions": []}
+        response = self.client.post("/api/predict", json=body)
+        self.assertEqual(response.status_code, 200)
+        result = response.get_json()
+        self.assertEqual(result["interaction_count"], 0)
+        self.assertGreaterEqual(result["predicted_fatigue"], 1.0)
+        self.assertLessEqual(result["predicted_fatigue"], 10.0)
+        self.assertIn(result["decision"], ("nudge", "stay quiet"))
+
+    def test_non_list_interactions_is_rejected(self):
+        body = {**EXAMPLE, "interactions": None}
+        response = self.client.post("/api/predict", json=body)
         self.assertEqual(response.status_code, 400)
+        self.assertIn("Interactions must be a list", response.get_json()["error"])
 
     def test_unknown_type_is_rejected(self):
         body = {**EXAMPLE, "interactions": [{"type": "Unknown", "minutes": 20}]}

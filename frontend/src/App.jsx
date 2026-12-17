@@ -244,7 +244,7 @@ export default function App() {
   function submit(event) {
     event.preventDefault();
     const interactions = rows
-      .filter((row) => row.minutes.trim())
+      .filter((row) => row.minutes.trim() && Number(row.minutes) !== 0)
       .map((row) => ({ type: row.type, minutes: Number(row.minutes) }));
     if (personality === "") {
       setProblem("Choose whether you are more introverted or extroverted.");
@@ -295,7 +295,8 @@ export default function App() {
               <section className="card">
                 <h2>Should I recharge today?</h2>
                 <p className="card-note">
-                  Add each interaction you had today and how long it lasted. Saw nobody? Leave it empty.
+                  Add each interaction you had today and how long it lasted. Saw nobody? Leave the minutes blank,
+                  enter 0, or delete the rows.
                 </p>
                 <p className="card-note interaction-note">
                   Texting and video calls count too: file them under Social, Work, or Academic,
@@ -314,7 +315,7 @@ export default function App() {
                           </optgroup>
                         ))}
                       </select>
-                      <input type="number" inputMode="numeric" min="1" max="1440" step="1" placeholder="min"
+                      <input type="number" inputMode="numeric" min="0" max="1440" step="1" placeholder="min"
                              aria-label="Minutes" value={row.minutes}
                              onChange={(e) => changeRow(row.id, "minutes", e.target.value)} />
                       <button type="button" className="remove-row" aria-label="Delete this interaction"
